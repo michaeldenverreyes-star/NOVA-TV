@@ -1,0 +1,6 @@
+[
+  {"title":"Big Buck Bunny","category":"Movies","genre":"Animation · Demo","year":"2008","description":"A public-domain animated short used as a playback test. Replace this entry with a stream you own or are licensed to distribute.","url":"https://storage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4","color":"#31516B"},
+  {"title":"Elephant Dream","category":"Movies","genre":"Animation · Demo","year":"2006","description":"A short open movie for testing playback. Replace with your authorized movie stream.","url":"https://storage.googleapis.com/gtv-videos-bucket/sample/ElephantsDream.mp4","color":"#5B3C63"},
+  {"title":"For Bigger Escapes","category":"Series","genre":"Adventure · Demo","year":"Demo","description":"A sample streaming clip. Add your own licensed series episodes in catalog.json.","url":"https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4","color":"#315C49"},
+  {"title":"For Bigger Fun","category":"Anime","genre":"Animation · Demo","year":"Demo","description":"Demo video entry in the Anime row. Replace it with an anime stream you have permission to distribute.","url":"https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerFun.mp4","color":"#75443A"}
+]
