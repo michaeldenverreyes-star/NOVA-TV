@@ -53,6 +53,15 @@ public class TmdbClient {
         request("/tv/popular", callback);
     }
 
+    public static void anime(Callback callback) {
+        request(
+                "/discover/tv?with_genres=16" +
+                "&with_original_language=ja" +
+                "&sort_by=popularity.desc",
+                callback
+        );
+    }
+
     public static void search(String query, Callback callback) {
         try {
             String encoded = URLEncoder.encode(query, "UTF-8");
@@ -78,7 +87,6 @@ public class TmdbClient {
             String endpoint, Callback callback) {
 
         executor.execute(() -> {
-
             HttpURLConnection connection = null;
 
             try {
@@ -98,22 +106,24 @@ public class TmdbClient {
                         "api_key=" + URLEncoder.encode(key, "UTF-8")
                 );
 
-                connection = (HttpURLConnection)
-                        url.openConnection();
-
+                connection = (HttpURLConnection) url.openConnection();
                 connection.setRequestMethod("GET");
                 connection.setConnectTimeout(15000);
                 connection.setReadTimeout(15000);
                 connection.setRequestProperty(
                         "Accept", "application/json");
 
-                int responseCode =
-                        connection.getResponseCode();
+                int responseCode = connection.getResponseCode();
 
                 InputStream stream =
                         responseCode >= 200 && responseCode < 300
                         ? connection.getInputStream()
                         : connection.getErrorStream();
+
+                if (stream == null) {
+                    throw new Exception(
+                            "TMDB returned HTTP " + responseCode);
+                }
 
                 BufferedReader reader = new BufferedReader(
                         new InputStreamReader(stream, "UTF-8"));
@@ -130,8 +140,7 @@ public class TmdbClient {
                 if (responseCode < 200 || responseCode >= 300) {
                     throw new Exception(
                             "TMDB request failed (HTTP " +
-                            responseCode + ")."
-                    );
+                            responseCode + ").");
                 }
 
                 JSONObject json =
@@ -150,7 +159,6 @@ public class TmdbClient {
                         callback.onSuccess(finalResults));
 
             } catch (Exception e) {
-
                 String message = e.getMessage();
 
                 if (message == null) {
