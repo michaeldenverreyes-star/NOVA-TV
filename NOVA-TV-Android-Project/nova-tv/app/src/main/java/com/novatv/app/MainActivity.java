@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -71,7 +72,7 @@ public class MainActivity extends Activity {
         TextView logo = text("NOVA", 29, RED, true); top.addView(logo);
         TextView tv = text("TV", 29, WHITE, true); top.addView(tv);
         View gap = new View(this); top.addView(gap,new LinearLayout.LayoutParams(0,1,1));
-        String[] tabs = {"Home","Movies","Series","Anime","My List"};
+        String[] tabs = {"Home","Movies","Series","Anime","Services","My List"};
         for (String tab:tabs) { Button b=button(tab,activeCategory.equals(tab),v->{activeCategory=tab;refreshContent();}); LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-2,dp(42)); p.setMargins(dp(4),0,dp(4),0); top.addView(b,p); }
         Button search=button("⌕ Search",false,v->showSearch()); LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(-2,dp(42)); sp.setMargins(dp(8),0,0,0); top.addView(search,sp);
         root.addView(top);
@@ -92,11 +93,115 @@ public class MainActivity extends Activity {
             LinearLayout.LayoutParams hpar=new LinearLayout.LayoutParams(-1,dp(230)); hpar.bottomMargin=dp(20); content.addView(hero,hpar);
             addRow("Continue Watching", getWatchlistOrFirst());
             addRow("Popular Movies", filter("Movies")); addRow("Series",filter("Series")); addRow("Anime",filter("Anime"));
+        } else if (activeCategory.equals("Services")) {
+            addStreamingServices();
         } else if (activeCategory.equals("My List")) {
             addRow("My List", getWatchlist());
             if (getWatchlist().isEmpty()) content.addView(text("Your saved titles will appear here.",18,MUTED,false));
         } else addRow(activeCategory,filter(activeCategory));
         if (catalog.isEmpty()) content.addView(text("No catalog items found. Check app/src/main/assets/catalog.json.",16,MUTED,false));
+    }
+
+
+    private void addStreamingServices() {
+        TextView heading = text("Watch through official streaming services", 23, WHITE, true);
+        LinearLayout.LayoutParams hp = new LinearLayout.LayoutParams(-1, -2);
+        hp.bottomMargin = dp(8);
+        content.addView(heading, hp);
+
+        TextView note = text("Choose a service to open its official TV app, if installed. Otherwise NOVA TV opens its official website or app listing.", 14, MUTED, false);
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(-1, -2);
+        np.bottomMargin = dp(18);
+        content.addView(note, np);
+
+        addServiceCard("iWant", "Filipino movies, teleseryes and selected full episodes",
+                "FREE SELECTION • SOME CONTENT MAY REQUIRE A PLAN",
+                "com.absi.tfctv", "https://iwant.ph/",
+                "https://play.google.com/store/apps/details?id=com.absi.tfctv", "#542A42");
+
+        addServiceCard("GMA Play", "GMA programs, Asian dramas and full-length movies",
+                "AD-SUPPORTED • CATALOG AND ACCESS MAY VARY",
+                "com.gmanmi.entertainment.tv", "https://www.gmanetwork.com/gmaplay",
+                "https://play.google.com/store/apps/details?id=com.gmanmi.entertainment.tv", "#31516B");
+
+        addServiceCard("WeTV", "Asian dramas, movies and variety shows",
+                "FREE SELECTION • SOME TITLES REQUIRE VIP",
+                "com.tencent.qqlivei18n", "https://wetv.vip/",
+                "https://play.google.com/store/apps/details?id=com.tencent.qqlivei18n", "#315C49");
+
+        addServiceCard("YouTube", "Official movie channels, full episodes and authorized videos",
+                "FREE VIDEOS • SOME CONTENT IS PAID",
+                "com.google.android.youtube.tv", "https://www.youtube.com/",
+                "https://play.google.com/store/apps/details?id=com.google.android.youtube.tv", "#75443A");
+    }
+
+    private void addServiceCard(String name, String description, String accessNote,
+                                String packageName, String website, String storeUrl, String colorHex) {
+        int color;
+        try { color = Color.parseColor(colorHex); } catch (Exception e) { color = Color.DKGRAY; }
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(20), dp(16), dp(20), dp(16));
+        card.setBackground(shape(color, 12));
+        card.setFocusable(true);
+        card.setClickable(true);
+
+        TextView title = text(name, 22, WHITE, true);
+        card.addView(title);
+
+        TextView desc = text(description, 15, WHITE, false);
+        LinearLayout.LayoutParams dp1 = new LinearLayout.LayoutParams(-1, -2);
+        dp1.topMargin = dp(7);
+        card.addView(desc, dp1);
+
+        TextView access = text(accessNote, 11, Color.rgb(255, 215, 170), true);
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(-1, -2);
+        ap.topMargin = dp(8);
+        card.addView(access, ap);
+
+        Button open = button("Open " + name, true, v -> openStreamingService(packageName, website, storeUrl));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(-2, dp(44));
+        bp.topMargin = dp(12);
+        card.addView(open, bp);
+
+        card.setOnFocusChangeListener((v, has) -> {
+            v.setScaleX(has ? 1.025f : 1f);
+            v.setScaleY(has ? 1.025f : 1f);
+            v.setElevation(has ? dp(10) : dp(1));
+        });
+        card.setOnClickListener(v -> openStreamingService(packageName, website, storeUrl));
+
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(-1, -2);
+        cp.bottomMargin = dp(14);
+        content.addView(card, cp);
+    }
+
+    private void openStreamingService(String packageName, String website, String storeUrl) {
+        try {
+            Intent launch = getPackageManager().getLaunchIntentForPackage(packageName);
+            if (launch != null) {
+                launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(launch);
+                return;
+            }
+        } catch (Exception ignored) { }
+
+        try {
+            Intent web = new Intent(Intent.ACTION_VIEW, Uri.parse(website));
+            startActivity(web);
+        } catch (Exception noBrowser) {
+            try {
+                Intent store = new Intent(Intent.ACTION_VIEW, Uri.parse(storeUrl));
+                startActivity(store);
+            } catch (Exception noStore) {
+                new AlertDialog.Builder(this)
+                    .setTitle("Service unavailable")
+                    .setMessage("Install " + packageName + " from an official app store, or open its official website on another device.")
+                    .setPositiveButton("OK", null)
+                    .show();
+            }
+        }
     }
 
     private List<JSONObject> filter(String category) { List<JSONObject> out=new ArrayList<>(); for(JSONObject o:catalog) if(category.equals(o.optString("category"))) out.add(o); return out; }
